@@ -1,0 +1,54 @@
+# Erchetai · Έρχεται
+
+Nearest bus stop and its next departures, for Athens, on a map and in Greek or English. Mobile-first web app (installable PWA) with a zero-dependency Python server. The name means "it's coming"; it is set in `public/i18n.js` (`name`), `public/manifest.webmanifest` and `APP_NAME` in `server.py`.
+
+## Run
+
+```bash
+python3 server.py
+```
+
+Open http://localhost:8765. Needs Python 3.9+ and nothing else. The compiled timetable `data/gtfs.sqlite` (~12 MB) is committed; when it is missing or older than 7 days the local server re-downloads the OASA GTFS feed (~30 MB) and rebuilds it in the background (~15 s). To rebuild by hand: `python3 tools/build_gtfs.py`.
+
+`HOST` and `PORT` environment variables change the bind address (default `127.0.0.1:8765`). Browsers only share location over HTTPS or on `localhost`, so testing on a phone needs an HTTPS tunnel or deployment.
+
+## Deploy (Vercel)
+
+The repo is laid out for Vercel with no build step: `public/` is served as static files and every `/api/*` request is rewritten to the Python function `api/index.py`, which reuses `server.py`. The function runs in Frankfurt (`fra1`, closest to the OASA API) and ships with `data/gtfs.sqlite`, so the deployed timetable is whatever is committed. To refresh it, run `python3 tools/build_gtfs.py`, commit and push.
+
+## Data sources and the status indicator
+
+| State | Meaning | Source |
+|---|---|---|
+| **Live** | Real-time vehicle predictions | OASA telematics API (`telematics.oasa.gr/api`) |
+| **Timetable** | Scheduled times, calendar still valid | OASA static GTFS (data.gov.gr) |
+| **Historical timetable** | Same timetable after its calendar ended; weekday pattern of the last published feed | OASA static GTFS |
+| **Offline** | Device cannot reach the server; shows what it saved last | `localStorage` on the device |
+
+The banner shows the overall state; every departure row carries its own tag, because a live board can still contain timetable rows for lines with no tracked vehicle.
+
+Athens has no public GTFS-Realtime feed for buses, so "live" comes from OASA's telematics API. The GTFS `stop_id` equals the telematics `StopCode`, which is what joins the two.
+
+## Map
+
+Leaflet 1.9.4 is vendored in `public/vendor/` (no CDN), with OpenStreetMap's public tiles. Those tiles are fine for a testbed but not for real traffic: change `TILE_URL` in `public/map.js` to a provider you have an agreement with before launch. If tiles cannot load, the markers still draw on a plain background.
+
+## Languages
+
+Greek and English, in `public/i18n.js`. The first visit follows the browser language, the header button switches, and `/?lang=el` or `/?lang=en` forces one. Stop and destination names come from OASA and stay in Greek.
+
+## Testing the fallbacks
+
+- `/?simulate=live-down` — server skips the live feed, so the timetable takes over
+- `/?simulate=offline` — every request fails, so the app shows saved data
+
+## Layout
+
+- `server.py` — local server and all API logic: `POST /api/nearby`, `GET /api/departures?stop=`
+- `api/index.py`, `vercel.json` — Vercel entry point and routing
+- `tools/build_gtfs.py` — GTFS zip → compact SQLite (packed departure minutes per stop / service / route)
+- `public/` — the app: `app.js` (logic and rendering), `map.js` (Leaflet wrapper), `i18n.js` (translations), `styles.css`, service worker, manifest
+
+## Data and licences
+
+Timetable and live data come from OASA (Athens Urban Transport Organization): the GTFS feed is published as open data on data.gov.gr, and live predictions come from the OASA telematics API. Map data © OpenStreetMap contributors. Leaflet is BSD-2-Clause.

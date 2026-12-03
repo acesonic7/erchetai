@@ -1,0 +1,9 @@
+# The compiled timetable (data/gtfs.sqlite) is committed on purpose: the
+# Vercel function ships with it. Only the raw download is ignored.
+data/*.zip
+data/*.part
+data/*.tmp
+__pycache__/
+*.pyc
+.DS_Store
+.vercel

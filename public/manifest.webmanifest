@@ -1,0 +1,12 @@
+{
+  "name": "Έρχεται · Erchetai",
+  "short_name": "Έρχεται",
+  "description": "Η πλησιέστερη στάση στην Αθήνα και οι επόμενες αναχωρήσεις. Nearest bus stop in Athens and its next departures.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f4f0",
+  "theme_color": "#f5f4f0",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
