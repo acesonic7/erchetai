@@ -8,14 +8,16 @@
   const AUTHOR = {
     name: { el: 'Ιωάννης Τσούρος', en: 'Ioannis Tsouros' },
     bio: {
-      el: 'Ο Δρ. Ιωάννης Τσούρος είναι ερευνητής στις μεταφορές και την κινητικότητα· μελετά πώς μετακινούνται οι άνθρωποι και πώς η πολιτική μπορεί να το αλλάξει. ' +
-        'Είναι Lead Scientist και συνιδρυτής της MobyX και εξωτερικός επιστημονικός συνεργάτης του Εργαστηρίου Μεταφορών και Λήψης Αποφάσεων του Πανεπιστημίου Αιγαίου, όπου ολοκλήρωσε το διδακτορικό του το 2018.',
-      en: 'Dr. Ioannis Tsouros is a transportation and mobility researcher working on how people travel and how policy can change it. ' +
-        'He is Lead Scientist and co-founder of MobyX, and an external scientist at the Transportation and Decision-Making Laboratory of the University of the Aegean, where he received his PhD in 2018.',
+      el: 'Ο Ιωάννης Τσούρος είναι ερευνητής στις μεταφορές και την κινητικότητα· μελετά πώς μετακινούνται οι άνθρωποι και πώς η πολιτική μπορεί να το αλλάξει. ' +
+        'Είναι Lead Scientist και συνιδρυτής της MobyX και εξωτερικός επιστημονικός συνεργάτης του Εργαστηρίου Μεταφορών και Λήψης Αποφάσεων του Πανεπιστημίου Αιγαίου.',
+      en: 'Ioannis Tsouros is a transportation and mobility researcher working on how people travel and how policy can change it. ' +
+        'He is Lead Scientist and co-founder of MobyX, and an external scientist at the Transportation and Decision-Making Laboratory of the University of the Aegean.',
     },
     links: [
       { label: 'website', href: 'https://www.jtsouros.site' },
       { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ioannis-tsouros-ba582243' },
+      { label: 'MobyX', href: 'https://mobyx.co' },
+      { label: 'TransDem', href: 'https://transdem.gr' },
       { label: 'GitHub', href: 'https://github.com/acesonic7' },
       { label: 'source', href: 'https://github.com/acesonic7/erchetai' },
     ],
