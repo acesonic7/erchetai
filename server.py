@@ -455,11 +455,11 @@ def endpoint(path):
         return None
     name = path.rstrip("/").rsplit("/", 1)[-1]
     return name[:-3] if name.endswith(".py") else name
-APP = None   # set by __main__ below, or by api/index.py on Vercel
 
 
 class Handler(SimpleHTTPRequestHandler):
     server_version = APP_NAME
+    app = None   # the App instance; set by __main__ below or by api/*.py on Vercel
     extensions_map = dict(SimpleHTTPRequestHandler.extensions_map, **{
         ".webmanifest": "application/manifest+json",
         ".js": "text/javascript",
@@ -492,16 +492,16 @@ class Handler(SimpleHTTPRequestHandler):
             if not STOP_RE.match(stop_id):
                 return self.send_json({"error": "bad stop id"}, 400)
             try:
-                return self.send_json(APP.departures(stop_id, (q.get("simulate") or [None])[0]))
+                return self.send_json(self.app.departures(stop_id, (q.get("simulate") or [None])[0]))
             except Exception:
                 log("departures failed:\n" + traceback.format_exc())
                 return self.send_json({"error": "internal error"}, 500)
         if endpoint(url.path) == "health":
             out = {}
             for name, fn in (
-                ("health", lambda: APP.health()),
-                ("nearby", lambda: len(APP.nearby(37.9755, 23.7348)["stops"])),
-                ("departures", lambda: APP.departures("60718")["status"]),
+                ("health", lambda: self.app.health()),
+                ("nearby", lambda: len(self.app.nearby(37.9755, 23.7348)["stops"])),
+                ("departures", lambda: self.app.departures("60718")["status"]),
             ):
                 try:
                     out[name] = fn()
@@ -525,14 +525,14 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:
             return self.send_json({"error": "lat and lon are required"}, 400)
         try:
-            return self.send_json(APP.nearby(lat, lon))
+            return self.send_json(self.app.nearby(lat, lon))
         except Exception as e:
             log("nearby failed: %r" % e)
             return self.send_json({"error": "stops unavailable"}, 503)
 
 
 if __name__ == "__main__":
-    APP = App()
+    Handler.app = App()
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     httpd.daemon_threads = True
     log("%s running at http://%s:%d" % (APP_NAME, "localhost" if HOST == "127.0.0.1" else HOST, PORT))
