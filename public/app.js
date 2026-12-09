@@ -273,7 +273,9 @@
       mapCard = document.createElement('section');
       mapCard.className = 'mapcard';
       mapCard.innerHTML = '<div class="map"></div><div class="map-note"></div><div class="map-tools"></div>';
-      stopMap = window.StopMap.create(mapCard.firstChild, selectStop);
+      stopMap = window.StopMap.create(mapCard.firstChild, selectStop, (v) =>
+        v.line + ' → ' + v.dest + ' · ' + (v.minutes < 1 ? t('now') : v.minutes + ' ' + t('min', v.minutes)) +
+        (v.age_s > 90 ? ' · ' + t('posAge', Math.round(v.age_s / 60)) : ''));
       if (!stopMap) { mapCard = false; return; }
     }
     if (!mapCard) return;
@@ -304,7 +306,15 @@
     const reshaped = !attached || mapShape !== shape;
     mapShape = shape;
     if (reshaped) stopMap.resized();
-    stopMap.update({ pos: state.pos, stops: state.stops, selectedId: state.stopId });
+    // Bus positions are only drawn while fresh: never from a saved (offline) copy.
+    const vehicles = !state.offline && state.dep && state.dep.stop && state.dep.stop.id === state.stopId
+      ? (state.dep.vehicles || []) : [];
+    const vkey = I18N.lang + JSON.stringify([state.pos, state.stops.map((x) => x.id), vehicles]);
+    if (cache.vehicles !== vkey || reshaped || cache.mapStop !== state.stopId) {
+      cache.vehicles = vkey;
+      cache.mapStop = state.stopId;
+      stopMap.update({ pos: state.pos, stops: state.stops, selectedId: state.stopId, vehicles });
+    }
   }
 
   // ------------------------------------------------------------- render
@@ -365,14 +375,19 @@
     if (far && x.otherDay) src += ' · ' + t('tomorrow');
     if (x.terminates) src += ' · ' + t('endsHere');
     const dest = x.terminates ? t('from', (x.headsign || '').split(' - ')[0]) : x.dest || x.headsign;
-    return boardRow(kind, x.line, dest, src, when);
+    const onMap = !state.offline && x.vehicle ? x.vehicle : null;
+    return boardRow(kind, x.line, dest, src, when, onMap);
   }
 
-  function boardRow(kind, line, dest, src, whenHTML) {
-    return '<div class="dep" data-kind="' + kind + '">' +
+  function boardRow(kind, line, dest, src, whenHTML, vehicle) {
+    const tag = vehicle ? 'button type="button" data-act="bus" data-veh="' + esc(vehicle) + '" aria-label="' +
+      esc(line + ' ' + dest + ' · ' + t('showOnMap')) + '"' : 'div';
+    return '<' + tag + ' class="dep" data-kind="' + kind + '">' +
       '<span class="line">' + esc(line) + '</span>' +
-      '<div class="where"><div class="dest">' + esc(dest) + '</div><div class="src"><i></i>' + esc(src) + '</div></div>' +
-      '<div class="when">' + whenHTML + '</div></div>';
+      '<div class="where"><div class="dest">' + esc(dest) + '</div><div class="src"><i></i>' + esc(src) +
+      (vehicle ? '<svg class="onmap" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="11" rx="2.5"/><path d="M2.5 8h11M5 12.5v2M11 12.5v2"/></svg>' : '') +
+      '</div></div>' +
+      '<div class="when">' + whenHTML + '</div></' + (vehicle ? 'button' : 'div') + '>';
   }
 
   function boardHead() {
@@ -501,6 +516,9 @@
       case 'legend': state.legend = !state.legend; render(); break;
       case 'mapsize': state.mapBig = !state.mapBig; render(); break;
       case 'recentre': if (stopMap) stopMap.recentre(); break;
+      case 'bus':
+        if (stopMap && stopMap.showBus(el.dataset.veh) && mapCard) mapCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
     }
   });
   locateBtn.addEventListener('click', locate);

@@ -98,6 +98,8 @@
       mapExpand: 'Enlarge the map',
       mapShrink: 'Shrink the map',
       mapYou: 'You are here',
+      showOnMap: 'show the bus on the map',
+      posAge: (m) => 'position ' + m + ' min old',
     },
 
     el: {
@@ -192,6 +194,8 @@
       mapExpand: 'Μεγέθυνση του χάρτη',
       mapShrink: 'Σμίκρυνση του χάρτη',
       mapYou: 'Βρίσκεστε εδώ',
+      showOnMap: 'εμφάνιση του λεωφορείου στον χάρτη',
+      posAge: (m) => 'θέση πριν από ' + m + plural(m, ' λεπτό', ' λεπτά'),
     },
   };
 

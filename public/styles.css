@@ -135,6 +135,9 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 .board-head span:last-child { text-align: right; }
 .dep { min-height: 66px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
 .dep:last-child { border-bottom: 0; }
+button.dep { width: 100%; text-align: left; }
+button.dep:active { background: var(--rule); }
+.dep .src .onmap { flex: none; width: 12px; height: 12px; align-self: center; fill: none; stroke: var(--amber); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
 .line {
   height: 32px; border-radius: 6px; display: grid; place-items: center;
   box-shadow: inset 0 0 0 1.5px var(--amber-dim);
@@ -193,6 +196,28 @@ main { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 .pin:focus-visible::after { outline: 3px solid #fff; outline-offset: 2px; }
 .you { border-radius: 50%; background: #4c8dff; border: 3px solid #fff; }
 .you::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: #4c8dff; animation: ping 2.2s ease-out infinite; z-index: -1; }
+
+/* Live buses heading to the selected stop */
+.bus { position: relative; width: auto !important; height: auto !important; }
+.bus-chip {
+  position: relative; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 6px 2px 4px; border-radius: 6px;
+  background: #000; color: var(--amber);
+  box-shadow: inset 0 0 0 1.5px var(--amber), 0 1px 6px rgba(0, 0, 0, 0.6);
+  font-family: var(--mono); font-size: 11.5px; font-weight: 800; line-height: 16px; white-space: nowrap;
+}
+.bus-chip svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.bus-due .bus-chip { background: var(--amber); color: #000; }
+.bus-dir { position: relative; width: 10px; height: 10px; margin-left: 1px; }
+.bus-dir::before {
+  content: ""; position: absolute; left: 1px; top: -1px;
+  border: 4px solid transparent; border-bottom: 7px solid currentColor; border-top-width: 0;
+}
+.leaflet-marker-icon.bus { transition: transform 1.2s linear; }
+.leaflet-zoom-anim .leaflet-marker-icon.bus { transition: none; }
+.bus-tip { background: #000; color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
+.bus-tip.leaflet-tooltip-top::before { border-top-color: var(--edge); }
 
 .map-tools { position: absolute; top: 10px; right: 10px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; }
 .map-tools button { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(0, 0, 0, 0.82); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }

@@ -9,8 +9,11 @@
   const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
   const FIT_STOPS = 6;      // frame the user plus this many closest stops
+  const FIT_BUSES = 3;      // ...and the buses arriving soonest at the selected stop
+  const FIT_BUS_MINUTES = 10;
 
-  function create(container, onSelect) {
+  // busLabel(v) -> accessible text for a bus marker, in the current language.
+  function create(container, onSelect, busLabel) {
     const L = window.L;
     if (!L) return null;
 
@@ -25,6 +28,8 @@
 
     const walk = L.polyline([], { className: 'walk-line', weight: 3, dashArray: '1 8', interactive: false }).addTo(map);
     const stopLayer = L.layerGroup().addTo(map);
+    const busLayer = L.layerGroup().addTo(map);
+    const buses = new Map();   // vehicle id -> marker
     const pin = (on) => L.divIcon({ className: 'pin' + (on ? ' pin-on' : ''), iconSize: [28, 28] });
     const markers = new Map();
     let you = null;
@@ -39,8 +44,12 @@
       last.stops.slice(0, FIT_STOPS).forEach((s) => pts.push([s.lat, s.lon]));
       const sel = last.stops.find((s) => s.id === last.selectedId);
       if (sel) pts.push([sel.lat, sel.lon]);
+      (last.vehicles || [])
+        .filter((v) => v.minutes <= FIT_BUS_MINUTES)
+        .slice(0, FIT_BUSES)
+        .forEach((v) => pts.push([v.lat, v.lon]));
       if (pts.length === 1) map.setView(pts[0], 16, { animate: false });
-      else map.fitBounds(L.latLngBounds(pts), { padding: [34, 34], maxZoom: 17, animate: false });
+      else map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, 40], paddingBottomRight: [60, 30], maxZoom: 17, animate: false });   // right side: map buttons
     }
 
     function update(view) {
@@ -81,12 +90,16 @@
         selectedId = view.selectedId;
       }
 
+      updateBuses(view.vehicles || []);
+
       const sel = stops.find((s) => s.id === view.selectedId);
       walk.setLatLngs(pos && sel ? [[pos.lat, pos.lon], [sel.lat, sel.lon]] : []);
 
       // Re-frame only when the position or the set of stops changes, so the
       // map does not jump back while someone is panning around.
-      const nextFit = (pos ? pos.lat.toFixed(4) + ',' + pos.lon.toFixed(4) : '') + '|' + key;
+      // Also re-frame once when a stop is chosen and once its buses first arrive.
+      const nextFit = (pos ? pos.lat.toFixed(4) + ',' + pos.lon.toFixed(4) : '') + '|' + key +
+        '|' + view.selectedId + '|' + ((view.vehicles || []).length > 0);
       if (nextFit !== fitKey) {
         fitKey = nextFit;
         fit();
@@ -95,8 +108,55 @@
       }
     }
 
+    function busIcon(v) {
+      // Heading in degrees clockwise from north, drawn as a small arrow in the chip.
+      const turn = typeof v.heading === 'number' && v.heading >= 0
+        ? '<i class="bus-dir" style="transform:rotate(' + Math.round(v.heading) + 'deg)"></i>' : '';
+      const line = String(v.line).replace(/[&<>"']/g, '');
+      return L.divIcon({
+        className: 'bus' + (v.minutes <= 1 ? ' bus-due' : ''),
+        html: '<span class="bus-chip"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="11" rx="2.5"/><path d="M2.5 8h11M5 12.5v2M11 12.5v2"/></svg>' + line + turn + '</span>',
+        iconSize: null,
+      });
+    }
+
+    function updateBuses(list) {
+      const seen = new Set();
+      list.forEach((v) => {
+        seen.add(v.id);
+        const label = busLabel(v);
+        const sig = v.line + '|' + v.heading + '|' + (v.minutes <= 1);
+        let m = buses.get(v.id);
+        if (!m) {
+          m = L.marker([v.lat, v.lon], { icon: busIcon(v), title: label, alt: label, zIndexOffset: 500, keyboard: false });
+          m.bindTooltip(label, { direction: 'top', offset: [0, -14], className: 'bus-tip' });
+          m.sig = sig;
+          m.addTo(busLayer);
+          buses.set(v.id, m);
+        } else {
+          m.setLatLng([v.lat, v.lon]);
+          if (m.sig !== sig) { m.setIcon(busIcon(v)); m.sig = sig; }
+          m.setTooltipContent(label);
+          const el = m.getElement();
+          if (el) el.title = label;
+        }
+      });
+      buses.forEach((m, id) => {
+        if (!seen.has(id)) { busLayer.removeLayer(m); buses.delete(id); }
+      });
+    }
+
+    function showBus(id) {
+      const m = buses.get(id);
+      if (!m) return false;
+      map.panTo(m.getLatLng());
+      m.openTooltip();
+      return true;
+    }
+
     return {
       update,
+      showBus,
       recentre: fit,
       resized() {
         map.invalidateSize({ animate: false });

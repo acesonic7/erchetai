@@ -44,6 +44,8 @@ LIVE_TIMEOUT = 4.0          # seconds before we give up on live and use the time
 LIVE_CACHE_S = 10           # share one upstream call between clients for this long
 ROUTES_CACHE_S = 24 * 3600
 GTFS_MAX_AGE_S = 7 * 24 * 3600
+MAX_ROUTE_LOOKUPS = 10      # bus-position calls per stop refresh (one per route)
+POSITION_MAX_AGE_S = 300    # older GPS fixes are not drawn
 APP_NAME = "Erchetai"
 USER_AGENT = APP_NAME + "/0.2 (departure board)"
 NEARBY_STOPS = 12          # enough to fill the map; the list shows the closest few
@@ -258,10 +260,13 @@ class Live:
                 rows.append({
                     "line": info.get("line") or "•",
                     "line_code": info.get("line_code"),
+                    "route_code": str(a.get("route_code") or ""),
                     "headsign": info.get("headsign", ""),
                     "minutes": minutes,
                     "vehicle": str(a.get("veh_code") or ""),
+                    "pos": None,
                 })
+            self._attach_positions(rows)
             result = {"ok": True, "error": None, "rows": rows}
         except Exception as e:  # timeouts, DNS, TLS, bad JSON — all mean "no live data"
             reason = "timeout" if "timed out" in str(e).lower() else type(e).__name__
@@ -273,6 +278,41 @@ class Live:
             if len(self.arrivals_cache) > 2000:
                 self.arrivals_cache.clear()
         return result
+
+    def _attach_positions(self, rows):
+        """Add the GPS position of each predicted vehicle, one call per route.
+
+        Positions are a bonus: any failure just leaves pos as None.
+        """
+        codes = []
+        for r in rows:
+            if r["route_code"] and r["route_code"] not in codes:
+                codes.append(r["route_code"])
+        codes = codes[:MAX_ROUTE_LOOKUPS]
+        if not codes:
+            return
+        futures = {c: pool.submit(live_call, "getBusLocation", p1=c) for c in codes}
+        fixes = {}
+        now = datetime.now(TZ)
+        for code, f in futures.items():
+            try:
+                for v in f.result() or []:
+                    try:
+                        at = datetime.strptime(v["CS_DATE"][:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=TZ)
+                        age = (now - at).total_seconds()
+                        if age > POSITION_MAX_AGE_S:
+                            continue
+                        fixes[(code, str(v["VEH_NO"]))] = {
+                            "lat": float(v["CS_LAT"]), "lon": float(v["CS_LNG"]),
+                            "heading": v.get("VEH_HEADING"),
+                            "age_s": max(0, round(age)),
+                        }
+                    except (KeyError, TypeError, ValueError):
+                        continue
+            except Exception:
+                continue
+        for r in rows:
+            r["pos"] = fixes.get((r["route_code"], r["vehicle"]))
 
     def closest_stops(self, lat, lon, n):
         """Used only while the timetable database is not available yet."""
@@ -373,17 +413,21 @@ class App:
 
         stop = gtfs.stop_by_id.get(stop_id) if gtfs else None
         deps = []
+        vehicles = []   # buses heading to this stop that report a GPS position
         live_seen = []  # (line_code, destination) pairs that have a tracked vehicle
         for r in live["rows"]:
             route = gtfs.routes.get(r["line_code"]) if gtfs and r["line_code"] else None
             dest = destination(r["headsign"])
             live_seen.append((r["line_code"], dest))
+            if r.get("pos") and r["vehicle"] not in {v["id"] for v in vehicles}:
+                vehicles.append(dict(r["pos"], id=r["vehicle"], line=r["line"], dest=dest, minutes=r["minutes"]))
             deps.append({
                 "line": r["line"],
                 "dest": dest,
                 "headsign": r["headsign"],
                 "at": int((live["fetched_at"] + r["minutes"] * 60) * 1000),
                 "kind": "live",
+                "vehicle": r["vehicle"] if r.get("pos") else None,
                 # A bus whose destination is this stop is arriving, not departing.
                 "terminates": bool(stop) and same_place(dest, stop["name"]),
                 "color": (route or {}).get("color") or "",
@@ -440,6 +484,7 @@ class App:
             "feed": gtfs.feed_info(now.date()) if gtfs else None,
             "generated_at": now_ms,
             "departures": deps,
+            "vehicles": vehicles,
         }
 
 

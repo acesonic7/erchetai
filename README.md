@@ -35,6 +35,8 @@ Athens has no public GTFS-Realtime feed for buses, so "live" comes from OASA's t
 
 Leaflet 1.9.4 is vendored in `public/vendor/` (no CDN), with OpenStreetMap's public tiles. Those tiles are fine for a testbed but not for real traffic: change `TILE_URL` in `public/map.js` to a provider you have an agreement with before launch. If tiles cannot load, the markers still draw on a plain background.
 
+Buses heading to the selected stop are drawn live: each one with a live prediction is looked up with OASA's `getBusLocation` (one call per route, vehicle numbers match `getStopArrivals`), labelled with its line and heading, and dropped when its GPS fix is older than 5 minutes. Tapping a live row on the board shows that bus on the map.
+
 ## Languages
 
 Greek and English, in `public/i18n.js`. The first visit follows the browser language, the header button switches, and `/?lang=el` or `/?lang=en` forces one. Stop and destination names come from OASA and stay in Greek.
