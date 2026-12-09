@@ -6,12 +6,18 @@
 
   // Shown in the About section of the footer. Empty fields are left out.
   const AUTHOR = {
-    name: '',
-    bio: { el: '', en: '' },
+    name: { el: 'Ιωάννης Τσούρος', en: 'Ioannis Tsouros' },
+    bio: {
+      el: 'Ο Δρ. Ιωάννης Τσούρος είναι ερευνητής στις μεταφορές και την κινητικότητα· μελετά πώς μετακινούνται οι άνθρωποι και πώς η πολιτική μπορεί να το αλλάξει. ' +
+        'Είναι Lead Scientist και συνιδρυτής της MobyX και εξωτερικός επιστημονικός συνεργάτης του Εργαστηρίου Μεταφορών και Λήψης Αποφάσεων του Πανεπιστημίου Αιγαίου, όπου ολοκλήρωσε το διδακτορικό του το 2018.',
+      en: 'Dr. Ioannis Tsouros is a transportation and mobility researcher working on how people travel and how policy can change it. ' +
+        'He is Lead Scientist and co-founder of MobyX, and an external scientist at the Transportation and Decision-Making Laboratory of the University of the Aegean, where he received his PhD in 2018.',
+    },
     links: [
-      { label: 'GitHub', href: 'https://github.com/acesonic7/erchetai' },
-      { label: 'Website', href: '' },
-      { label: 'LinkedIn', href: '' },
+      { label: 'website', href: 'https://www.jtsouros.site' },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/ioannis-tsouros-ba582243' },
+      { label: 'GitHub', href: 'https://github.com/acesonic7' },
+      { label: 'source', href: 'https://github.com/acesonic7/erchetai' },
     ],
   };
 
@@ -472,13 +478,14 @@
 
   function authorHTML() {
     const bio = AUTHOR.bio[I18N.lang] || AUTHOR.bio.en;
+    const name = AUTHOR.name[I18N.lang] || AUTHOR.name.en;
     const links = AUTHOR.links.filter((l) => /^https:\/\//.test(l.href));
-    if (!AUTHOR.name && !bio && !links.length) return '';
+    if (!name && !bio && !links.length) return '';
     return '<div class="author">' +
-      (AUTHOR.name ? '<p><b>' + esc(t('madeBy')) + ':</b> ' + esc(AUTHOR.name) + '</p>' : '') +
+      (name ? '<p><b>' + esc(t('madeBy')) + ':</b> ' + esc(name) + '</p>' : '') +
       (bio ? '<p>' + esc(bio) + '</p>' : '') +
       (links.length ? '<p class="links">' + links.map((l) =>
-        '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.label) + '</a>').join('') + '</p>' : '') +
+        '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(t('link_' + l.label) || l.label) + '</a>').join('') + '</p>' : '') +
       '</div>';
   }
 
