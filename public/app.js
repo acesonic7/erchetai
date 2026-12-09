@@ -65,7 +65,6 @@
   const clock = (ms) => timeFmt.format(new Date(ms));
   const niceDate = (iso) => new Intl.DateTimeFormat(I18N.locale, { day: 'numeric', month: 'short', year: 'numeric' })
     .format(new Date(iso + 'T12:00:00'));
-  const hex = (c, fallback) => (/^[0-9a-f]{6}$/i.test(c || '') ? '#' + c : fallback);
 
   function distance(m) {
     if (m < 1000) return Math.round(m / 10) * 10 + ' ' + t('metres');
@@ -356,9 +355,9 @@
   function depRow(x) {
     const kind = state.offline ? 'saved' : x.kind;
     const far = x.mins >= 60;
-    const when = x.mins < 1 ? '<strong>' + esc(t('now')) + '</strong>'
-      : far ? '<strong>' + clock(x.at) + '</strong>'
-      : '<strong>' + x.mins + '</strong><small>' + esc(t('min', x.mins)) + '</small>' +
+    const when = x.mins < 1 ? '<strong class="led now">' + esc(t('now')) + '</strong>'
+      : far ? '<strong class="led">' + clock(x.at) + '</strong>'
+      : '<strong class="led">' + x.mins + '</strong><small>' + esc(t('min', x.mins)) + '</small>' +
         (kind !== 'live' ? '<span class="clock">' + clock(x.at) + '</span>' : '');   // timetable rows also show the clock time
     let src = kind === 'saved'
       ? t({ live: 'savedLive', scheduled: 'savedScheduled', historical: 'savedHistorical' }[x.kind])
@@ -366,10 +365,19 @@
     if (far && x.otherDay) src += ' · ' + t('tomorrow');
     if (x.terminates) src += ' · ' + t('endsHere');
     const dest = x.terminates ? t('from', (x.headsign || '').split(' - ')[0]) : x.dest || x.headsign;
+    return boardRow(kind, x.line, dest, src, when);
+  }
+
+  function boardRow(kind, line, dest, src, whenHTML) {
     return '<div class="dep" data-kind="' + kind + '">' +
-      '<span class="badge" style="background:' + hex(x.color, '#153ce0') + ';color:' + hex(x.text_color, '#fff') + '">' + esc(x.line) + '</span>' +
+      '<span class="line">' + esc(line) + '</span>' +
       '<div class="where"><div class="dest">' + esc(dest) + '</div><div class="src"><i></i>' + esc(src) + '</div></div>' +
-      '<div class="when">' + when + '</div></div>';
+      '<div class="when">' + whenHTML + '</div></div>';
+  }
+
+  function boardHead() {
+    return '<div class="board-head" aria-hidden="true"><span>' + esc(t('colLine')) + '</span><span>' + esc(t('colDest')) +
+      '</span><span>' + esc(t('colMins')) + '</span></div>';
   }
 
   function listHTML() {
@@ -378,15 +386,15 @@
     }
     if (!state.dep) {
       if (state.offline) return '<div class="card"><div class="empty">' + esc(t('waitConnection')) + '</div></div>';
-      const row = '<div class="dep"><span class="sk" style="width:52px;height:32px"></span><span class="sk" style="width:60%;height:14px"></span><span class="sk" style="width:44px;height:22px"></span></div>';
-      return '<div class="card skeleton">' + row + row + row + '</div>';
+      const row = '<div class="dep"><span class="sk" style="height:32px"></span><span class="sk" style="width:60%;height:14px"></span><span class="sk" style="width:44px;height:26px"></span></div>';
+      return '<div class="card skeleton">' + boardHead() + row + row + row + '</div>';
     }
     const rows = upcoming();
     if (!rows.length) {
       return '<div class="card"><div class="empty">' + esc(t(state.offline ? 'savedPassed' : 'noDepartures')) + '</div></div>';
     }
     const shown = state.showAll ? rows : rows.slice(0, VISIBLE_ROWS);
-    return '<div class="card">' + shown.map(depRow).join('') +
+    return '<div class="card board">' + boardHead() + shown.map(depRow).join('') +
       (rows.length > shown.length ? '<button class="more-btn" type="button" data-act="more">' + esc(t('showMore', rows.length - shown.length)) + '</button>' : '') +
       '</div>';
   }
@@ -401,26 +409,28 @@
       '</button>').join('') + '</div>';
   }
 
-  // A small abstract map: streets, a bus route with stops, you, and the walk to the stop.
-  const HERO_ART =
-    '<svg viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice">' +
-    '<g class="streets"><path d="M-10 150 370 110"/><path d="M-10 62 370 38"/><path d="M70 -10 122 210"/><path d="M250 -10 230 210"/><path d="M318 -10 336 210" class="thin"/><path d="M-10 104 96 96" class="thin"/></g>' +
-    '<path class="route" id="hero-route" d="M-10 150 237.8 123.9 250 -10"/>' +
-    '<path class="walk" d="M126 178 160 132"/>' +
-    '<circle class="st" cx="60" cy="142.6" r="5"/><circle class="st" cx="243.6" cy="60" r="5"/>' +
-    '<circle class="bus" r="6.5"/>' +
-    '<circle class="st on" cx="160" cy="132.1" r="8.5"/>' +
-    '<circle class="me-halo" cx="126" cy="178" r="7"/><circle class="me" cx="126" cy="178" r="7"/>' +
-    '</svg>';
+  // A sample board on the intro screen, clearly tagged as an example.
+  function sampleBoard() {
+    const mins = (n) => '<strong class="led">' + n + '</strong><small>' + esc(t('min', n)) + '</small>';
+    return '<div class="hero" aria-hidden="true"><span class="tag">' + esc(t('example')) + '</span>' +
+      '<div class="card board">' + boardHead() +
+      boardRow('live', 'Χ95', 'ΑΕΡΟΔΡΟΜΙΟ', t('live'), mins(3)) +
+      boardRow('live', 'Α7', 'ΚΗΦΙΣΙΑ', t('live'), mins(11)) +
+      boardRow('scheduled', '040', 'ΠΕΙΡΑΙΑΣ', t('scheduled'), mins(18)) +
+      '</div></div>';
+  }
+
+  function unofficialHTML() {
+    return '<div class="unofficial"><b>' + esc(t('unofficialTitle')) + '</b><p>' + esc(t('unofficialBody')) + '</p></div>';
+  }
 
   function introHTML() {
-    const point = (color, key) => '<li><i style="background:var(' + color + ')"></i>' + esc(t(key)) + '</li>';
+    const point = (color, key) => '<li><i style="background:var(' + color + ');color:var(' + color + ')"></i>' + esc(t(key)) + '</li>';
     return '<section class="intro">' +
-      '<div class="hero" aria-hidden="true">' + HERO_ART +
-      '<div class="chip"><span class="badge">Χ95</span><strong>3</strong><small>' + esc(t('min', 3)) + '</small><i></i></div></div>' +
-      '<h1>' + t('introTitle') + '</h1>' +
+      sampleBoard() +
+      '<h1 class="led">' + t('introTitle') + '</h1>' +
       '<p class="lead">' + esc(t('introLead')) + '</p>' +
-      '<ul class="points">' + point('--live', 'point1') + point('--sched', 'point2') + point('--off', 'point3') + '</ul>' +
+      '<ul class="points">' + point('--live', 'point1') + point('--sched', 'point2') + point('--muted', 'point3') + '</ul>' +
       (state.locError ? '<div class="error" role="alert">' + esc(t(state.locError)) + '</div>' : '') +
       '<button class="primary" type="button" data-act="locate"' + (state.locating ? ' disabled' : '') + '>' +
       (state.locating
@@ -428,15 +438,25 @@
         : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' + esc(t('useLocation'))) +
       '</button>' +
       '<button class="link" type="button" data-act="demo">' + esc(t('tryDemo')) + '</button>' +
+      unofficialHTML() +
       '<p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' + esc(t('privacy')) + '</p>' +
       '</section>';
+  }
+
+  const clockEl = document.getElementById('clock');
+  function tickClock() {
+    const text = clock(Date.now());
+    if (clockEl.textContent !== text) clockEl.textContent = text;
   }
 
   function renderChrome() {
     document.documentElement.lang = I18N.lang;
     document.title = t('docTitle');
     document.getElementById('brand-name').textContent = t('name');
-    document.getElementById('foot').textContent = t('footer');
+    // The footer says on every screen that this is not an official app.
+    document.getElementById('foot').innerHTML =
+      '<details><summary><span>' + esc(t('unofficialShort')) + '</span><span>' + esc(t('about')) + '</span></summary>' +
+      '<p>' + esc(t('unofficialBody')) + '</p><p>' + esc(t('sources')) + '</p></details>';
     homeBtn.setAttribute('aria-label', t('homeLabel'));
     locateBtn.setAttribute('aria-label', t('locateLabel'));
     langBtn.textContent = t('langButton');
@@ -502,10 +522,15 @@
   });
   window.addEventListener('online', () => { if (state.stopId) refresh(); });
   window.addEventListener('offline', () => { if (state.stopId) refresh(); });
-  setInterval(() => { if (state.view === 'main' && !document.hidden) render(); }, 1000);   // countdowns
+  setInterval(() => {
+    if (document.hidden) return;
+    tickClock();
+    if (state.view === 'main') render();   // countdowns
+  }, 1000);
 
   async function init() {
     renderChrome();
+    tickClock();
     render();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     try {

@@ -1,7 +1,7 @@
 // App-shell cache so the app opens without a connection.
 // API calls are never cached here: the app keeps its own saved copy of the
 // last departures and labels it clearly as "Offline".
-const CACHE = 'stops-shell-v2';
+const CACHE = 'stops-shell-v3';
 const SHELL = [
   './', 'styles.css', 'app.js', 'i18n.js', 'map.js',
   'vendor/leaflet.js', 'vendor/leaflet.css',
