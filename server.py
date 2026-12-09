@@ -497,7 +497,17 @@ class Handler(SimpleHTTPRequestHandler):
                 log("departures failed:\n" + traceback.format_exc())
                 return self.send_json({"error": "internal error"}, 500)
         if endpoint(url.path) == "health":
-            return self.send_json(APP.health())
+            out = {}
+            for name, fn in (
+                ("health", lambda: APP.health()),
+                ("nearby", lambda: len(APP.nearby(37.9755, 23.7348)["stops"])),
+                ("departures", lambda: APP.departures("60718")["status"]),
+            ):
+                try:
+                    out[name] = fn()
+                except BaseException:
+                    out[name] = {"traceback": traceback.format_exc()[-1500:]}
+            return self.send_json(out)
         if endpoint(url.path) is not None:
             return self.send_json({"error": "not found"}, 404)
         return super().do_GET()
