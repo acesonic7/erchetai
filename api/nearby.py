@@ -4,8 +4,6 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from server import App, Handler  # noqa: E402
+import server  # noqa: E402
 
-
-class handler(Handler):
-    app = App(background=False)
+handler = server.Handler

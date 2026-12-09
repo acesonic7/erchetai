@@ -459,7 +459,17 @@ def endpoint(path):
 
 class Handler(SimpleHTTPRequestHandler):
     server_version = APP_NAME
-    app = None   # the App instance; set by __main__ below or by api/*.py on Vercel
+    _app = None   # set by __main__ below; created on first use elsewhere (Vercel)
+    _app_lock = threading.Lock()
+
+    @property
+    def app(self):
+        # Stored on the base class, so it works whichever subclass a host instantiates.
+        if Handler._app is None:
+            with Handler._app_lock:
+                if Handler._app is None:
+                    Handler._app = App(background=False)
+        return Handler._app
     extensions_map = dict(SimpleHTTPRequestHandler.extensions_map, **{
         ".webmanifest": "application/manifest+json",
         ".js": "text/javascript",
@@ -532,7 +542,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    Handler.app = App()
+    Handler._app = App()
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     httpd.daemon_threads = True
     log("%s running at http://%s:%d" % (APP_NAME, "localhost" if HOST == "127.0.0.1" else HOST, PORT))
