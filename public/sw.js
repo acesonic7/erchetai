@@ -1,11 +1,11 @@
 // App-shell cache so the app opens without a connection.
 // API calls are never cached here: the app keeps its own saved copy of the
 // last departures and labels it clearly as "Offline".
-const CACHE = 'stops-shell-v5';
+const CACHE = 'stops-shell-v6';
 const SHELL = [
   './', 'styles.css', 'app.js', 'i18n.js', 'map.js',
   'vendor/leaflet.js', 'vendor/leaflet.css',
-  'icon.svg', 'manifest.webmanifest',
+  'icon.svg', 'icon-192.png', 'manifest.webmanifest',
 ];
 
 self.addEventListener('install', (event) => {
@@ -22,7 +22,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  if (event.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/_vercel/')) return;
   // Network first, so a new version shows up immediately; cache when offline.
   event.respondWith(
     fetch(event.request)

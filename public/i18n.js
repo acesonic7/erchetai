@@ -8,7 +8,7 @@
   const STR = {
     en: {
       name: 'Is it here yet?',
-      docTitle: 'Is it here yet? — bus arrivals near you',
+      docTitle: 'Is it here yet? · Έρχεται; — bus arrivals in Athens',
       unofficialShort: 'Unofficial app · not affiliated with OASA, OSY or STASY',
       aboutParas: [
         'This is not an official app of OASA, OSY or STASY and is not affiliated with them. It is meant to help you keep track of vehicle arrivals when the screens at stops are not working or not installed, and when you are still some distance from the stop and want to plan your trip.',
@@ -113,7 +113,7 @@
 
     el: {
       name: 'Έρχεται;',
-      docTitle: 'Έρχεται; — αφίξεις λεωφορείων κοντά σας',
+      docTitle: 'Έρχεται; · Is it here yet? — αφίξεις λεωφορείων στην Αθήνα',
       unofficialShort: 'Ανεπίσημη εφαρμογή · δεν σχετίζεται με ΟΑΣΑ, ΟΣΥ ή ΣΤΑΣΥ',
       aboutParas: [
         'Η εφαρμογή δεν αποτελεί επίσημη εφαρμογή του ΟΑΣΑ, της ΟΣΥ ή της ΣΤΑΣΥ και δεν συνδέεται με τους εν λόγω φορείς. Σκοπός της είναι να σας διευκολύνει στην ενημέρωση για τις αφίξεις των οχημάτων, όταν οι οθόνες στις στάσεις δεν λειτουργούν ή δεν υπάρχουν, αλλά και όταν βρίσκεστε ακόμη σε κάποια απόσταση από τη στάση και θέλετε να προγραμματίσετε τη μετακίνησή σας.',

@@ -3,16 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Έρχεται; — αφίξεις λεωφορείων κοντά σας</title>
-  <meta name="description" content="Ανεπίσημη εφαρμογή, δεν σχετίζεται με ΟΑΣΑ/ΣΤΑΣΥ: αφίξεις στην πλησιέστερη στάση της Αθήνας. Unofficial helper, not affiliated with OASA/STASY: arrivals at your nearest Athens stop.">
+  <title>Έρχεται; · Is it here yet? — αφίξεις λεωφορείων στην Αθήνα</title>
+  <meta name="description" content="Πότε έρχεται το λεωφορείο; Ζωντανές αφίξεις λεωφορείων και τρόλεϊ στην πλησιέστερη στάση της Αθήνας, με χάρτη. Δωρεάν, ανεπίσημη εφαρμογή με τα ανοιχτά δεδομένα του ΟΑΣΑ.">
+  <link rel="canonical" href="https://erchetai.vercel.app/">
+  <meta name="robots" content="index, follow">
+  <meta name="author" content="Ioannis Tsouros">
+  <meta name="keywords" content="ΟΑΣΑ, λεωφορεία, τρόλεϊ, αφίξεις, στάσεις, Αθήνα, τηλεματική, OASA, Athens bus, arrivals, bus stop, live bus times">
   <meta name="theme-color" content="#0a0a0a">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Έρχεται;">
+  <meta name="format-detection" content="telephone=no">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Έρχεται;">
+  <meta property="og:title" content="Έρχεται; · Is it here yet?">
+  <meta property="og:description" content="Πότε έρχεται το λεωφορείο; Ζωντανές αφίξεις λεωφορείων και τρόλεϊ στην πλησιέστερη στάση της Αθήνας, με χάρτη. Δωρεάν, ανεπίσημη εφαρμογή με τα ανοιχτά δεδομένα του ΟΑΣΑ.">
+  <meta property="og:url" content="https://erchetai.vercel.app/">
+  <meta property="og:locale" content="el_GR">
+  <meta property="og:locale:alternate" content="en_GB">
+  <meta property="og:image" content="https://erchetai.vercel.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="Έρχεται; — πίνακας αφίξεων λεωφορείων σε στυλ LED">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Έρχεται; · Is it here yet?">
+  <meta name="twitter:description" content="Is it here yet? Live bus and trolleybus arrivals at your nearest Athens stop, with a map. Free, unofficial app built on OASA open data.">
+  <meta name="twitter:image" content="https://erchetai.vercel.app/og.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Έρχεται;",
+    "alternateName": "Is it here yet?",
+    "url": "https://erchetai.vercel.app/",
+    "description": "Is it here yet? Live bus and trolleybus arrivals at your nearest Athens stop, with a map. Free, unofficial app built on OASA open data.",
+    "applicationCategory": "TravelApplication",
+    "operatingSystem": "Any",
+    "inLanguage": ["el", "en"],
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+    "image": "https://erchetai.vercel.app/og.png",
+    "areaServed": { "@type": "City", "name": "Athens" },
+    "author": { "@type": "Person", "name": "Ioannis Tsouros", "url": "https://www.jtsouros.site" }
+  }
+  </script>
+
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/leaflet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -40,5 +84,16 @@
   <script src="i18n.js" defer></script>
   <script src="map.js" defer></script>
   <script src="app.js" defer></script>
+  <script>
+    // Vercel Web Analytics and Speed Insights: cookieless, no personal data.
+    // Loaded only on the deployed site, never on localhost.
+    if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+      window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+      for (const src of ['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js']) {
+        const el = document.createElement('script'); el.src = src; el.defer = true; document.head.appendChild(el);
+      }
+    }
+  </script>
 </body>
 </html>
