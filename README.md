@@ -48,6 +48,7 @@ Greek and English, in `public/i18n.js`. The first visit follows the browser lang
 
 - `server.py` — local server and all API logic: `POST /api/nearby`, `GET /api/departures?stop=`
 - `api/*.py`, `vercel.json` — Vercel functions and config
+- `GET /api/health` — whether the timetable loaded and the OASA live API is reachable (useful after a deploy)
 - `tools/build_gtfs.py` — GTFS zip → compact SQLite (packed departure minutes per stop / service / route)
 - `public/` — the app: `app.js` (logic and rendering), `map.js` (Leaflet wrapper), `i18n.js` (translations), `styles.css`, service worker, manifest
 
