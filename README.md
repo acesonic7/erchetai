@@ -16,7 +16,7 @@ Open http://localhost:8765. Needs Python 3.9+ and nothing else. The compiled tim
 
 ## Deploy (Vercel)
 
-The repo is laid out for Vercel with no build step: `public/` is served as static files and every `/api/*` request is rewritten to the Python function `api/index.py`, which reuses `server.py`. The function runs in Frankfurt (`fra1`, closest to the OASA API) and ships with `data/gtfs.sqlite`, so the deployed timetable is whatever is committed. To refresh it, run `python3 tools/build_gtfs.py`, commit and push.
+The repo is laid out for Vercel with no build step: `public/` is served as static files and each endpoint is a Python function (`api/nearby.py`, `api/departures.py`) that reuses `server.py`. The function runs in Frankfurt (`fra1`, closest to the OASA API) and ships with `data/gtfs.sqlite`, so the deployed timetable is whatever is committed. To refresh it, run `python3 tools/build_gtfs.py`, commit and push.
 
 ## Data sources and the status indicator
 
@@ -47,7 +47,7 @@ Greek and English, in `public/i18n.js`. The first visit follows the browser lang
 ## Layout
 
 - `server.py` — local server and all API logic: `POST /api/nearby`, `GET /api/departures?stop=`
-- `api/index.py`, `vercel.json` — Vercel entry point and routing
+- `api/*.py`, `vercel.json` — Vercel functions and config
 - `tools/build_gtfs.py` — GTFS zip → compact SQLite (packed departure minutes per stop / service / route)
 - `public/` — the app: `app.js` (logic and rendering), `map.js` (Leaflet wrapper), `i18n.js` (translations), `styles.css`, service worker, manifest
 

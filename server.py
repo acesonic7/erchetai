@@ -420,6 +420,17 @@ class App:
 
 
 STOP_RE = re.compile(r"^[0-9A-Za-z_-]{1,20}$")
+
+
+def endpoint(path):
+    """'/api/nearby', '/api/nearby/' or '/api/nearby.py' -> 'nearby'; None outside /api/.
+
+    Hosts differ in the path they hand a function, so match on the last segment.
+    """
+    if not path.startswith("/api/"):
+        return None
+    name = path.rstrip("/").rsplit("/", 1)[-1]
+    return name[:-3] if name.endswith(".py") else name
 APP = None   # set by __main__ below, or by api/index.py on Vercel
 
 
@@ -451,7 +462,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urllib.parse.urlsplit(self.path)
-        if url.path == "/api/departures":
+        if endpoint(url.path) == "departures":
             q = urllib.parse.parse_qs(url.query)
             stop_id = (q.get("stop") or [""])[0]
             if not STOP_RE.match(stop_id):
@@ -461,13 +472,13 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as e:
                 log("departures failed: %r" % e)
                 return self.send_json({"error": "internal error"}, 500)
-        if url.path.startswith("/api/"):
+        if endpoint(url.path) is not None:
             return self.send_json({"error": "not found"}, 404)
         return super().do_GET()
 
     def do_POST(self):
         url = urllib.parse.urlsplit(self.path)
-        if url.path != "/api/nearby":
+        if endpoint(url.path) != "nearby":
             return self.send_json({"error": "not found"}, 404)
         try:
             length = min(int(self.headers.get("Content-Length") or 0), 4096)
