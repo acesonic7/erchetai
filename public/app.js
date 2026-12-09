@@ -420,10 +420,6 @@
       '</div></div>';
   }
 
-  function unofficialHTML() {
-    return '<div class="unofficial"><b>' + esc(t('unofficialTitle')) + '</b><p>' + esc(t('unofficialBody')) + '</p></div>';
-  }
-
   function introHTML() {
     const point = (color, key) => '<li><i style="background:var(' + color + ');color:var(' + color + ')"></i>' + esc(t(key)) + '</li>';
     return '<section class="intro">' +
@@ -438,7 +434,6 @@
         : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>' + esc(t('useLocation'))) +
       '</button>' +
       '<button class="link" type="button" data-act="demo">' + esc(t('tryDemo')) + '</button>' +
-      unofficialHTML() +
       '<p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' + esc(t('privacy')) + '</p>' +
       '</section>';
   }
