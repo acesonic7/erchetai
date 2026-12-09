@@ -1,10 +1,25 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"],
+  "regions": [
+    "fra1"
+  ],
   "functions": {
     "api/*.py": {
       "maxDuration": 15,
       "includeFiles": "{server.py,data/gtfs.sqlite}"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "erchetai.vercel.app"
+        }
+      ],
+      "destination": "https://www.erxetai-ath.site/$1",
+      "permanent": true
+    }
+  ]
 }

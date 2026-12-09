@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://erchetai.vercel.app/sitemap.xml
+Sitemap: https://www.erxetai-ath.site/sitemap.xml
