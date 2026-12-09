@@ -12,6 +12,9 @@
   const FIT_BUSES = 3;      // ...and the buses arriving soonest at the selected stop
   const FIT_BUS_MINUTES = 10;
 
+  const BUS_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="11" rx="2.5"/><path d="M2.5 8h11M5 12.5v2M11 12.5v2"/></svg>';
+  const TROLLEY_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 4 0.5M10 4l2-3.5"/><rect x="2.5" y="4" width="11" height="9" rx="2.5"/><path d="M2.5 9h11M5 13v2M11 13v2"/></svg>';
+
   // busLabel(v) -> accessible text for a bus marker, in the current language.
   function create(container, onSelect, busLabel) {
     const L = window.L;
@@ -114,8 +117,8 @@
         ? '<i class="bus-dir" style="transform:rotate(' + Math.round(v.heading) + 'deg)"></i>' : '';
       const line = String(v.line).replace(/[&<>"']/g, '');
       return L.divIcon({
-        className: 'bus' + (v.minutes <= 1 ? ' bus-due' : ''),
-        html: '<span class="bus-chip"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="11" rx="2.5"/><path d="M2.5 8h11M5 12.5v2M11 12.5v2"/></svg>' + line + turn + '</span>',
+        className: 'bus bus-' + (v.mode === 'trolley' ? 'trolley' : 'bus') + (v.minutes <= 1 ? ' bus-due' : ''),
+        html: '<span class="bus-chip">' + (v.mode === 'trolley' ? TROLLEY_SVG : BUS_SVG) + line + turn + '</span>',
         iconSize: null,
       });
     }
@@ -125,7 +128,7 @@
       list.forEach((v) => {
         seen.add(v.id);
         const label = busLabel(v);
-        const sig = v.line + '|' + v.heading + '|' + (v.minutes <= 1);
+        const sig = v.line + '|' + v.mode + '|' + v.heading + '|' + (v.minutes <= 1);
         let m = buses.get(v.id);
         if (!m) {
           m = L.marker([v.lat, v.lon], { icon: busIcon(v), title: label, alt: label, zIndexOffset: 500, keyboard: false });

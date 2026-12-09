@@ -4,6 +4,17 @@
   const I18N = window.I18N;
   const t = I18N.t;
 
+  // Shown in the About section of the footer. Empty fields are left out.
+  const AUTHOR = {
+    name: '',
+    bio: { el: '', en: '' },
+    links: [
+      { label: 'GitHub', href: 'https://github.com/acesonic7/erchetai' },
+      { label: 'Website', href: '' },
+      { label: 'LinkedIn', href: '' },
+    ],
+  };
+
   const DEMO = { lat: 37.9755, lon: 23.7348 };       // Syntagma Square
   const REFRESH_MS = 20000;
   const RETRY_MS = 8000;
@@ -376,13 +387,13 @@
     if (x.terminates) src += ' · ' + t('endsHere');
     const dest = x.terminates ? t('from', (x.headsign || '').split(' - ')[0]) : x.dest || x.headsign;
     const onMap = !state.offline && x.vehicle ? x.vehicle : null;
-    return boardRow(kind, x.line, dest, src, when, onMap);
+    return boardRow(kind, x.line, dest, src, when, onMap, x.mode);
   }
 
-  function boardRow(kind, line, dest, src, whenHTML, vehicle) {
+  function boardRow(kind, line, dest, src, whenHTML, vehicle, mode) {
     const tag = vehicle ? 'button type="button" data-act="bus" data-veh="' + esc(vehicle) + '" aria-label="' +
       esc(line + ' ' + dest + ' · ' + t('showOnMap')) + '"' : 'div';
-    return '<' + tag + ' class="dep" data-kind="' + kind + '">' +
+    return '<' + tag + ' class="dep" data-kind="' + kind + '" data-mode="' + (mode === 'trolley' ? 'trolley' : 'bus') + '">' +
       '<span class="line">' + esc(line) + '</span>' +
       '<div class="where"><div class="dest">' + esc(dest) + '</div><div class="src"><i></i>' + esc(src) +
       (vehicle ? '<svg class="onmap" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="11" rx="2.5"/><path d="M2.5 8h11M5 12.5v2M11 12.5v2"/></svg>' : '') +
@@ -459,6 +470,18 @@
     if (clockEl.textContent !== text) clockEl.textContent = text;
   }
 
+  function authorHTML() {
+    const bio = AUTHOR.bio[I18N.lang] || AUTHOR.bio.en;
+    const links = AUTHOR.links.filter((l) => /^https:\/\//.test(l.href));
+    if (!AUTHOR.name && !bio && !links.length) return '';
+    return '<div class="author">' +
+      (AUTHOR.name ? '<p><b>' + esc(t('madeBy')) + ':</b> ' + esc(AUTHOR.name) + '</p>' : '') +
+      (bio ? '<p>' + esc(bio) + '</p>' : '') +
+      (links.length ? '<p class="links">' + links.map((l) =>
+        '<a href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.label) + '</a>').join('') + '</p>' : '') +
+      '</div>';
+  }
+
   function renderChrome() {
     document.documentElement.lang = I18N.lang;
     document.title = t('docTitle');
@@ -466,7 +489,10 @@
     // The footer says on every screen that this is not an official app.
     document.getElementById('foot').innerHTML =
       '<details><summary><span>' + esc(t('unofficialShort')) + '</span><span>' + esc(t('about')) + '</span></summary>' +
-      '<p>' + esc(t('unofficialBody')) + '</p><p>' + esc(t('sources')) + '</p></details>';
+      t('aboutParas').map((para) => '<p>' + esc(para) + '</p>').join('') +
+      '<p class="credit"><b>' + esc(t('sourcesTitle')) + '</b> ' + esc(t('sources')) + '</p>' +
+      '<p class="credit"><b>' + esc(t('mapCreditTitle')) + '</b> ' + esc(t('mapCredit')) + '</p>' +
+      authorHTML() + '</details>';
     homeBtn.setAttribute('aria-label', t('homeLabel'));
     locateBtn.setAttribute('aria-label', t('locateLabel'));
     langBtn.textContent = t('langButton');

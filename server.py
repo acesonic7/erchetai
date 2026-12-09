@@ -73,6 +73,11 @@ def same_place(a, b):
     return bool(a and b) and (a in b or b in a)
 
 
+def mode_of(route):
+    """GTFS route_type 11 is trolleybus; everything else in this feed is bus."""
+    return "trolley" if route and route.get("type") == 11 else "bus"
+
+
 def parse_ymd(s):
     return date(int(s[:4]), int(s[4:6]), int(s[6:8]))
 
@@ -90,8 +95,8 @@ class Gtfs:
         cur = self.db.cursor()
         self.meta = dict(cur.execute("SELECT key, value FROM meta"))
         self.routes = {
-            r[0]: {"short": r[1], "long": r[2], "color": r[3], "text_color": r[4]}
-            for r in cur.execute("SELECT route_id, short, long, color, text_color FROM routes")
+            r[0]: {"short": r[1], "long": r[2], "color": r[3], "text_color": r[4], "type": r[5]}
+            for r in cur.execute("SELECT route_id, short, long, color, text_color, type FROM routes")
         }
         self.patterns = {
             r[0]: (r[1], r[2]) for r in cur.execute("SELECT pattern_id, route_id, headsign FROM patterns")
@@ -116,6 +121,27 @@ class Gtfs:
             self.stop_by_id[sid] = stop
             if lines:
                 self.stops.append(stop)
+
+    def resolve(self, line_code, short):
+        """Live line code -> (GTFS route_id, route).
+
+        The live API can use codes the published timetable does not have yet
+        (new or renumbered lines); then match on the line number when that
+        is unambiguous.
+        """
+        route = self.routes.get(line_code) if line_code else None
+        if route:
+            return line_code, route
+        if not hasattr(self, "_by_short"):
+            self._by_short = {}
+            for rid, rt in self.routes.items():
+                self._by_short.setdefault(rt["short"], []).append(rid)
+        ids = self._by_short.get(short) or []
+        if len(ids) == 1:
+            return ids[0], self.routes[ids[0]]
+        if ids and len({self.routes[i]["type"] for i in ids}) == 1:
+            return line_code, self.routes[ids[0]]   # same mode, ambiguous route: mode only
+        return line_code, None
 
     def feed_info(self, today):
         return {
@@ -416,17 +442,19 @@ class App:
         vehicles = []   # buses heading to this stop that report a GPS position
         live_seen = []  # (line_code, destination) pairs that have a tracked vehicle
         for r in live["rows"]:
-            route = gtfs.routes.get(r["line_code"]) if gtfs and r["line_code"] else None
+            route_id, route = gtfs.resolve(r["line_code"], r["line"]) if gtfs else (r["line_code"], None)
             dest = destination(r["headsign"])
-            live_seen.append((r["line_code"], dest))
+            live_seen.append((route_id, dest))
             if r.get("pos") and r["vehicle"] not in {v["id"] for v in vehicles}:
-                vehicles.append(dict(r["pos"], id=r["vehicle"], line=r["line"], dest=dest, minutes=r["minutes"]))
+                vehicles.append(dict(r["pos"], id=r["vehicle"], line=r["line"], dest=dest,
+                                     minutes=r["minutes"], mode=mode_of(route)))
             deps.append({
                 "line": r["line"],
                 "dest": dest,
                 "headsign": r["headsign"],
                 "at": int((live["fetched_at"] + r["minutes"] * 60) * 1000),
                 "kind": "live",
+                "mode": mode_of(route),
                 "vehicle": r["vehicle"] if r.get("pos") else None,
                 # A bus whose destination is this stop is arriving, not departing.
                 "terminates": bool(stop) and same_place(dest, stop["name"]),
@@ -456,6 +484,7 @@ class App:
                     "headsign": headsign,
                     "at": now_ms + delta_s * 1000,
                     "kind": kind,
+                    "mode": mode_of(route),
                     "terminates": False,
                     "color": route.get("color") or "",
                     "text_color": route.get("text_color") or "",
