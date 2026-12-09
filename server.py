@@ -22,6 +22,7 @@ import sqlite3
 import sys
 import threading
 import time
+import traceback
 import urllib.parse
 import urllib.request
 from array import array
@@ -306,13 +307,36 @@ class App:
 
     def load_gtfs(self):
         if not os.path.exists(DB_PATH):
+            self.gtfs_error = "missing: %s" % DB_PATH
             return
         try:
             self.gtfs = Gtfs(DB_PATH)
+            self.gtfs_error = None
             log("Timetable loaded: %d stops, valid %s → %s" % (
                 len(self.gtfs.stops), self.gtfs.feed_start, self.gtfs.feed_end))
         except Exception as e:
+            self.gtfs_error = repr(e)
             log("Could not load timetable: %r" % e)
+
+    def health(self):
+        """What a deployment can and cannot reach. Contains no user data."""
+        t0 = time.time()
+        try:
+            live_call("getStopArrivals", p1="10361")
+            live = {"ok": True}
+        except Exception as e:
+            live = {"ok": False, "error": repr(e)[:300]}
+        live["ms"] = round((time.time() - t0) * 1000)
+        return {
+            "python": sys.version.split()[0],
+            "timetable": {
+                "loaded": self.gtfs is not None,
+                "error": getattr(self, "gtfs_error", None),
+                "stops": len(self.gtfs.stops) if self.gtfs else 0,
+                "file_bytes": os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else None,
+            },
+            "live_api": live,
+        }
 
     def maintain_gtfs(self):
         """Build the timetable on first run and refresh it when it gets old."""
@@ -469,9 +493,11 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"error": "bad stop id"}, 400)
             try:
                 return self.send_json(APP.departures(stop_id, (q.get("simulate") or [None])[0]))
-            except Exception as e:
-                log("departures failed: %r" % e)
+            except Exception:
+                log("departures failed:\n" + traceback.format_exc())
                 return self.send_json({"error": "internal error"}, 500)
+        if endpoint(url.path) == "health":
+            return self.send_json(APP.health())
         if endpoint(url.path) is not None:
             return self.send_json({"error": "not found"}, 404)
         return super().do_GET()
