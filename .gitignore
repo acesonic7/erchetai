@@ -7,3 +7,6 @@ __pycache__/
 *.pyc
 .DS_Store
 .vercel
+
+# Personal drafts (emails etc.), not part of the app
+drafts/
